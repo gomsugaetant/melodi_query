@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["router.ts"],
+  "sourcesContent": ["import { MelodiRouter } from '/static/base/melodiJS/index.js';\nimport type { RouteDef } from '/static/base/melodiJS/router.js';\nimport { QueryStudioView } from './views/QueryStudioView.js';\nimport { SavedQueriesView } from './views/SavedQueriesView.js';\nimport { HistoryView } from './views/HistoryView.js';\n\nconst routes: RouteDef[] = [\n  { path: '/', component: QueryStudioView },\n  { path: '/studio', component: QueryStudioView },\n  { path: '/saved', component: SavedQueriesView },\n  { path: '/history', component: HistoryView },\n  { path: '*', component: QueryStudioView },\n];\n\nexport const router = new MelodiRouter({\n  mode: 'hash',\n  routes,\n});\n"],
+  "mappings": "AAAA,OAAS,gBAAAA,MAAoB,iCAE7B,OAAS,mBAAAC,MAAuB,6BAChC,OAAS,oBAAAC,MAAwB,8BACjC,OAAS,eAAAC,MAAmB,yBAE5B,MAAMC,EAAqB,CACzB,CAAE,KAAM,IAAK,UAAWH,CAAgB,EACxC,CAAE,KAAM,UAAW,UAAWA,CAAgB,EAC9C,CAAE,KAAM,SAAU,UAAWC,CAAiB,EAC9C,CAAE,KAAM,WAAY,UAAWC,CAAY,EAC3C,CAAE,KAAM,IAAK,UAAWF,CAAgB,CAC1C,EAEaI,EAAS,IAAIL,EAAa,CACrC,KAAM,OACN,OAAAI,CACF,CAAC",
+  "names": ["MelodiRouter", "QueryStudioView", "SavedQueriesView", "HistoryView", "routes", "router"]
+}

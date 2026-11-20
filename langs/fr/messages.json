@@ -1,0 +1,14 @@
+{
+  "query.title": "Data Studio SQL",
+  "query.subtitle": "Explorateur de schéma et requêtes analytiques en lecture seule (SELECT uniquement).",
+  "query.readonly_badge": "Lecture seule stricte",
+  "query.tab_studio": "Studio SQL",
+  "query.tab_saved": "Requêtes sauvegardées",
+  "query.tab_history": "Historique",
+  "query.schema_title": "Schéma des tables",
+  "query.schema_search": "Filtrer tables ou colonnes...",
+  "query.execute": "Exécuter (Ctrl+Entrée)",
+  "query.export_csv": "Export CSV",
+  "query.export_json": "Export JSON",
+  "query.save_query": "Sauvegarder"
+}

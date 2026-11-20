@@ -1,0 +1,13 @@
+{
+  "name": "melodi_query",
+  "title": "MELODI Data Studio (SQL Lecture Seule)",
+  "version": "1.0.0",
+  "description": "Explorateur de schéma et studio d'exécution de requêtes SQL en lecture seule optimisé pour les Data Analysts.",
+  "author": "BYT3LAB",
+  "category": "analytics",
+  "icon": "database",
+  "depends": [
+    "base"
+  ],
+  "depends_python": []
+}

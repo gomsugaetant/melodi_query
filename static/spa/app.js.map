@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["app.ts"],
+  "sourcesContent": ["import { createApp } from '/static/base/melodiJS/index.js';\nimport { router } from './router.js';\nimport { store } from './store.js';\n\nfunction startQueryApp(): void {\n  const mountEl = document.getElementById('query-app');\n  if (!mountEl) return;\n\n  const app = createApp({\n    template: `\n      <div class=\"melodi-query-spa\">\n        <router-view></router-view>\n      </div>\n    `,\n  });\n\n  app.use(router);\n  app.use(store);\n  app.mount(mountEl);\n}\n\nif (document.readyState === 'loading') {\n  document.addEventListener('DOMContentLoaded', startQueryApp);\n} else {\n  setTimeout(startQueryApp, 0);\n}\n"],
+  "mappings": "AAAA,OAAS,aAAAA,MAAiB,iCAC1B,OAAS,UAAAC,MAAc,cACvB,OAAS,SAAAC,MAAa,aAEtB,SAASC,GAAsB,CAC7B,MAAMC,EAAU,SAAS,eAAe,WAAW,EACnD,GAAI,CAACA,EAAS,OAEd,MAAMC,EAAML,EAAU,CACpB,SAAU;AAAA;AAAA;AAAA;AAAA,KAKZ,CAAC,EAEDK,EAAI,IAAIJ,CAAM,EACdI,EAAI,IAAIH,CAAK,EACbG,EAAI,MAAMD,CAAO,CACnB,CAEI,SAAS,aAAe,UAC1B,SAAS,iBAAiB,mBAAoBD,CAAa,EAE3D,WAAWA,EAAe,CAAC",
+  "names": ["createApp", "router", "store", "startQueryApp", "mountEl", "app"]
+}

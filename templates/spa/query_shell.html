@@ -1,0 +1,397 @@
+<link rel="stylesheet" href="{{ _url('static', {'module': 'melodi_query', 'path': ['spa', 'styles', 'query.css']}) }}" />
+
+<div class="container-fluid py-3">
+  <div id="query-app">
+    <div class="ds-card p-4 shadow-sm">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="ds-skeleton-line" style="width: 240px; height: 28px;"></div>
+        <div class="ds-skeleton-line" style="width: 180px; height: 32px;"></div>
+      </div>
+      <div class="row g-3">
+        <div class="col-lg-3"><div class="ds-skeleton-line" style="height: 360px;"></div></div>
+        <div class="col-lg-9"><div class="ds-skeleton-line" style="height: 360px;"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======================================================================= -->
+<!-- 1. VUE PRINCIPALE : STUDIO SQL LECTURE SEULE                             -->
+<!-- ======================================================================= -->
+<template id="tpl-query-studio">
+  <div>
+    <!-- Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+      <div>
+        <h2 class="h4 fw-bold mb-1 d-flex align-items-center gap-2">
+          <img src="/static_base_icons?name=analytics&fill=%234f46e5" style="width: 26px; height: 26px;" alt="Data Studio" />
+          <span>{{ t('query.title', 'Data Studio SQL') }}</span>
+          <span class="ds-badge ds-badge-success ms-2">{{ t('query.readonly_badge', 'Lecture seule stricte') }}</span>
+        </h2>
+        <p class="text-muted small mb-0">{{ t('query.subtitle', 'Explorateur de schéma et requêtes analytiques en lecture seule (SELECT uniquement).') }}</p>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <button type="button" class="ds-btn ds-btn-sm ds-btn-primary" @click="goTo('/studio')">
+          {{ t('query.tab_studio', 'Studio SQL') }}
+        </button>
+        <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-secondary" @click="goTo('/saved')">
+          {{ t('query.tab_saved', 'Requêtes sauvegardées') }}
+        </button>
+        <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-secondary" @click="goTo('/history')">
+          {{ t('query.tab_history', 'Historique') }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Alertes -->
+    <div v-if="successMessage" class="ds-alert ds-alert-success mb-3 d-flex justify-content-between align-items-center">
+      <span>[[ successMessage ]]</span>
+      <button type="button" class="btn-close" @click="$store.commit('SET_SUCCESS_MESSAGE', null)"></button>
+    </div>
+    <div v-if="error" class="ds-alert ds-alert-danger mb-3 d-flex justify-content-between align-items-center">
+      <span>[[ error ]]</span>
+      <button type="button" class="btn-close" @click="$store.commit('SET_ERROR', null)"></button>
+    </div>
+
+    <div class="row g-3">
+      <!-- Explorateur de schéma -->
+      <div class="col-lg-3">
+        <div class="ds-card p-3 shadow-sm h-100">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h6 class="fw-bold mb-0">{{ t('query.schema_title', 'Schéma des tables') }}</h6>
+            <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-secondary" @click="refreshSchema" title="Rafraîchir">
+              &#x21bb;
+            </button>
+          </div>
+          <input
+            type="search"
+            class="ds-input w-100 mb-2"
+            placeholder="{{ t('query.schema_search', 'Filtrer tables ou colonnes...') }}"
+            v-model="schemaSearch"
+          />
+          <div v-if="schemaLoading" class="text-muted small py-3 text-center">
+            Chargement du schéma...
+          </div>
+          <div v-else class="mq-schema-sidebar">
+            <div v-if="filteredTables.length === 0" class="text-muted small py-2 text-center">
+              Aucune table trouvée.
+            </div>
+            <div v-for="tbl in filteredTables" :key="tbl.table_name" class="mq-table-item">
+              <div class="d-flex align-items-center justify-content-between gap-1">
+                <button type="button" class="mq-table-btn fw-semibold text-truncate" @click="toggleTable(tbl.table_name)">
+                  <span>[[ expandedTables[tbl.table_name] ? '▾' : '▸' ]]</span>
+                  <span>[[ tbl.table_name ]]</span>
+                </button>
+                <button
+                  type="button"
+                  class="ds-btn ds-btn-sm ds-btn-outline-primary py-0 px-1"
+                  @click="previewTable(tbl.table_name)"
+                  title="SELECT * LIMIT 100"
+                >
+                  &#9654;
+                </button>
+              </div>
+              <div class="small text-muted ps-3" style="font-size: 0.7rem;">
+                [[ tbl.module_name ]] · [[ tbl.columns.length ]] col.
+              </div>
+              <div v-if="expandedTables[tbl.table_name]" class="mq-col-list">
+                <div
+                  v-for="col in tbl.columns"
+                  :key="col.name"
+                  class="mq-col-item d-flex justify-content-between"
+                  @click="insertToken(col.name)"
+                  title="Cliquer pour insérer dans l'éditeur"
+                >
+                  <span class="text-truncate">[[ col.name ]]</span>
+                  <span class="opacity-75 ms-1">[[ col.type ]]</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Éditeur & Résultats -->
+      <div class="col-lg-9">
+        <div class="ds-card p-3 shadow-sm mb-3">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <div class="d-flex align-items-center gap-2">
+              <button type="button" class="ds-btn ds-btn-primary ds-btn-sm" :disabled="executing" @click="runQuery">
+                <span v-if="executing">Exécution...</span>
+                <span v-else>&#9654; {{ t('query.execute', 'Exécuter (Ctrl+Entrée)') }}</span>
+              </button>
+              <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-secondary" @click="openSaveModal">
+                {{ t('query.save_query', 'Sauvegarder') }}
+              </button>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+              <label class="small text-muted mb-0">Limite :</label>
+              <select class="ds-input py-1" style="width: 110px;" v-model="activeLimit">
+                <option value="100">100</option>
+                <option value="500">500</option>
+                <option value="1000">1 000</option>
+                <option value="5000">5 000</option>
+              </select>
+              <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-secondary" @click="exportCsv">
+                {{ t('query.export_csv', 'Export CSV') }}
+              </button>
+              <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-secondary" @click="exportJson">
+                {{ t('query.export_json', 'Export JSON') }}
+              </button>
+            </div>
+          </div>
+
+          <textarea
+            class="mq-editor-textarea w-100"
+            v-model="activeSql"
+            @keydown="onEditorKeydown"
+            placeholder="SELECT * FROM ... WHERE ..."
+          ></textarea>
+
+          <!-- Paramètres dynamiques détectés (:param) -->
+          <div v-if="detectedParams.length > 0" class="row g-2 mt-2 pt-2 border-top">
+            <div class="col-12 small fw-semibold text-muted">Paramètres détectés :</div>
+            <div v-for="p in detectedParams" :key="p" class="col-md-4">
+              <div class="input-group input-group-sm">
+                <span class="input-group-text">:[[ p ]]</span>
+                <input
+                  type="text"
+                  class="ds-input form-control"
+                  :value="$store.state.activeParams[p] || ''"
+                  @input="updateParam(p, $event)"
+                  placeholder="Valeur..."
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Résultats -->
+        <div class="ds-card p-3 shadow-sm">
+          <div v-if="!queryResult" class="text-muted text-center py-5 small">
+            Saisissez une requête <code>SELECT</code> ou cliquez sur <strong>&#9654;</strong> à côté d'une table pour afficher les données.
+          </div>
+          <div v-else>
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+              <div class="small text-muted">
+                <strong>[[ queryResult.row_count ]]</strong> ligne(s) · <strong>[[ queryResult.execution_time_ms ]] ms</strong>
+                <span v-if="queryResult.truncated" class="ds-badge ds-badge-warning ms-2">
+                  Plafonné à [[ queryResult.limit ]] lignes
+                </span>
+              </div>
+              <input
+                type="search"
+                class="ds-input py-1"
+                style="width: 240px;"
+                placeholder="Filtrer dans les résultats..."
+                v-model="resultFilter"
+              />
+            </div>
+
+            <div class="mq-results-wrapper">
+              <table class="ds-table table table-hover mq-results-table">
+                <thead>
+                  <tr>
+                    <th v-for="col in queryResult.columns" :key="col">[[ col ]]</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-if="filteredRows.length === 0">
+                    <td :colspan="queryResult.columns.length || 1" class="text-center text-muted py-4">
+                      Aucune ligne retournée.
+                    </td>
+                  </tr>
+                  <tr v-for="(row, idx) in filteredRows" :key="idx">
+                    <td v-for="col in queryResult.columns" :key="col" :title="formatCell(row[col])">
+                      <span :class="row[col] === null ? 'text-muted fst-italic' : ''">[[ formatCell(row[col]) ]]</span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal de sauvegarde -->
+    <div v-if="showSaveModal" class="modal d-block" style="background: rgba(15, 23, 42, 0.5);" tabindex="-1">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content ds-card p-3">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold mb-0">Sauvegarder la requête</h5>
+            <button type="button" class="btn-close" @click="showSaveModal = false"></button>
+          </div>
+          <form @submit.prevent="submitSaveQuery">
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Titre *</label>
+              <input type="text" class="ds-input w-100" v-model="saveTitle" required placeholder="Ex: CA mensuel par client" />
+            </div>
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Description</label>
+              <textarea class="ds-input w-100" rows="2" v-model="saveDescription" placeholder="Description optionnelle..."></textarea>
+            </div>
+            <div class="form-check mb-3">
+              <input class="form-check-input" type="checkbox" id="mq-share-check" v-model="saveShared" />
+              <label class="form-check-label small" for="mq-share-check">
+                Partager cette requête avec l'équipe
+              </label>
+            </div>
+            <div class="d-flex justify-content-end gap-2">
+              <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-secondary" @click="showSaveModal = false">Annuler</button>
+              <button type="submit" class="ds-btn ds-btn-sm ds-btn-primary" :disabled="savingQuery">
+                [[ savingQuery ? 'Enregistrement...' : 'Enregistrer' ]]
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<!-- ======================================================================= -->
+<!-- 2. VUE REQUÊTES SAUVEGARDÉES                                            -->
+<!-- ======================================================================= -->
+<template id="tpl-query-saved">
+  <div>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+      <div>
+        <h2 class="h4 fw-bold mb-1">{{ t('query.tab_saved', 'Requêtes sauvegardées') }}</h2>
+        <p class="text-muted small mb-0">Bibliothèque de vos requêtes personnelles et partagées en équipe.</p>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-secondary" @click="goTo('/studio')">
+          {{ t('query.tab_studio', 'Studio SQL') }}
+        </button>
+        <button type="button" class="ds-btn ds-btn-sm ds-btn-primary" @click="goTo('/saved')">
+          {{ t('query.tab_saved', 'Requêtes sauvegardées') }}
+        </button>
+        <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-secondary" @click="goTo('/history')">
+          {{ t('query.tab_history', 'Historique') }}
+        </button>
+      </div>
+    </div>
+
+    <div class="ds-card p-3 shadow-sm mb-3">
+      <input
+        type="search"
+        class="ds-input w-100"
+        placeholder="Rechercher par titre ou description..."
+        v-model="search"
+        @input="onSearch"
+      />
+    </div>
+
+    <div v-if="loading" class="ds-card p-4 text-center text-muted small">Chargement...</div>
+    <div v-else-if="savedQueries.length === 0" class="ds-card p-5 text-center text-muted small">
+      Aucune requête sauvegardée pour le moment.
+    </div>
+    <div v-else class="row g-3">
+      <div v-for="item in savedQueries" :key="item.id" class="col-md-6">
+        <div class="ds-card p-3 shadow-sm h-100 d-flex flex-column justify-content-between">
+          <div>
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+              <h6 class="fw-bold mb-0">[[ item.title ]]</h6>
+              <span class="ds-badge" :class="item.is_shared ? 'ds-badge-info' : 'ds-badge-secondary'">
+                [[ item.is_shared ? 'Partagée' : 'Privée' ]]
+              </span>
+            </div>
+            <p v-if="item.description" class="text-muted small mb-2">[[ item.description ]]</p>
+            <pre class="mq-sql-preview bg-light p-2 rounded border mb-2">[[ item.sql_text ]]</pre>
+          </div>
+          <div class="d-flex justify-content-end gap-2 pt-2 border-top">
+            <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-danger" @click="deleteQuery(item.id)">
+              Supprimer
+            </button>
+            <button type="button" class="ds-btn ds-btn-sm ds-btn-primary" @click="loadInStudio(item)">
+              &#9654; Ouvrir &amp; Exécuter
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<!-- ======================================================================= -->
+<!-- 3. VUE HISTORIQUE & AUDIT LOG                                           -->
+<!-- ======================================================================= -->
+<template id="tpl-query-history">
+  <div>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+      <div>
+        <h2 class="h4 fw-bold mb-1">{{ t('query.tab_history', 'Historique') }}</h2>
+        <p class="text-muted small mb-0">Journal d'audit des requêtes exécutées et des tentatives bloquées.</p>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-secondary" @click="goTo('/studio')">
+          {{ t('query.tab_studio', 'Studio SQL') }}
+        </button>
+        <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-secondary" @click="goTo('/saved')">
+          {{ t('query.tab_saved', 'Requêtes sauvegardées') }}
+        </button>
+        <button type="button" class="ds-btn ds-btn-sm ds-btn-primary" @click="goTo('/history')">
+          {{ t('query.tab_history', 'Historique') }}
+        </button>
+      </div>
+    </div>
+
+    <div class="ds-card p-3 shadow-sm mb-3 d-flex justify-content-between align-items-center">
+      <select class="ds-input" style="width: 220px;" v-model="statusFilter" @change="onFilterChange">
+        <option value="">Tous les statuts</option>
+        <option value="success">Succès</option>
+        <option value="blocked">Bloqué (Sécurité)</option>
+        <option value="error">Erreur SQL</option>
+      </select>
+      <div class="small text-muted">Page [[ page ]] / [[ totalPages ]]</div>
+    </div>
+
+    <div class="ds-card p-3 shadow-sm">
+      <div v-if="loading" class="text-center text-muted py-4 small">Chargement...</div>
+      <div v-else class="table-responsive">
+        <table class="ds-table table table-hover">
+          <thead>
+            <tr>
+              <th>Statut</th>
+              <th>Requête SQL</th>
+              <th>Lignes</th>
+              <th>Durée</th>
+              <th>Date</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-if="items.length === 0">
+              <td colspan="6" class="text-center text-muted py-4">Aucune exécution enregistrée.</td>
+            </tr>
+            <tr v-for="log in items" :key="log.id">
+              <td>
+                <span
+                  class="ds-badge"
+                  :class="log.status === 'success' ? 'ds-badge-success' : (log.status === 'blocked' ? 'ds-badge-warning' : 'ds-badge-danger')"
+                >
+                  [[ log.status ]]
+                </span>
+              </td>
+              <td>
+                <div class="mq-sql-preview">[[ log.sql_text ]]</div>
+                <div v-if="log.error_message" class="small text-danger mt-1">[[ log.error_message ]]</div>
+              </td>
+              <td>[[ log.row_count ]]</td>
+              <td>[[ log.execution_time_ms ]] ms</td>
+              <td class="small text-muted">[[ log.executed_at ]]</td>
+              <td>
+                <button type="button" class="ds-btn ds-btn-sm ds-btn-outline-primary" @click="reuseSql(log.sql_text)">
+                  Charger
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script type="module" src="{{ _url('static', {'module': 'melodi_query', 'path': ['spa', 'app.js']}) }}"></script>

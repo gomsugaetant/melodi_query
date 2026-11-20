@@ -1,0 +1,14 @@
+{
+  "query.title": "SQL Data Studio",
+  "query.subtitle": "Schema explorer and read-only analytics query runner (SELECT only).",
+  "query.readonly_badge": "Strict Read-Only",
+  "query.tab_studio": "SQL Studio",
+  "query.tab_saved": "Saved Queries",
+  "query.tab_history": "History",
+  "query.schema_title": "Database Schema",
+  "query.schema_search": "Filter tables or columns...",
+  "query.execute": "Run (Ctrl+Enter)",
+  "query.export_csv": "Export CSV",
+  "query.export_json": "Export JSON",
+  "query.save_query": "Save Query"
+}

@@ -1,0 +1,2 @@
+import{MelodiRouter as t}from"/static/base/melodiJS/index.js";import{QueryStudioView as o}from"./views/QueryStudioView.js";import{SavedQueriesView as e}from"./views/SavedQueriesView.js";import{HistoryView as r}from"./views/HistoryView.js";const m=[{path:"/",component:o},{path:"/studio",component:o},{path:"/saved",component:e},{path:"/history",component:r},{path:"*",component:o}],a=new t({mode:"hash",routes:m});export{a as router};
+//# sourceMappingURL=router.js.map

@@ -1,0 +1,104 @@
+.melodi-query-spa {
+  .mq-editor-textarea {
+    font-family: 'JetBrains Mono', 'Fira Code', 'SFMono-Regular', Consolas, monospace;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    min-height: 180px;
+    resize: vertical;
+    background-color: var(--ds-color-surface-subtle, #f8fafc);
+    color: var(--ds-color-text, #0f172a);
+    border: 1px solid var(--ds-color-border, #e2e8f0);
+    border-radius: var(--ds-radius-md, 0.5rem);
+    padding: 0.75rem 1rem;
+    tab-size: 2;
+
+    &:focus {
+      outline: none;
+      border-color: var(--ds-color-primary, #4f46e5);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+    }
+  }
+
+  .mq-schema-sidebar {
+    max-height: 74vh;
+    overflow-y: auto;
+  }
+
+  .mq-table-item {
+    border-bottom: 1px solid var(--ds-color-border, #e2e8f0);
+    padding: 0.45rem 0.25rem;
+
+    &:last-child {
+      border-bottom: none;
+    }
+  }
+
+  .mq-table-btn {
+    background: transparent;
+    border: none;
+    width: 100%;
+    text-align: left;
+    padding: 0.2rem 0.35rem;
+    border-radius: 0.35rem;
+    color: var(--ds-color-text, #0f172a);
+    font-size: 0.82rem;
+
+    &:hover {
+      background-color: var(--ds-color-surface-subtle, #f1f5f9);
+    }
+  }
+
+  .mq-col-list {
+    padding-left: 0.9rem;
+    margin-top: 0.25rem;
+  }
+
+  .mq-col-item {
+    font-size: 0.75rem;
+    color: var(--ds-color-text-muted, #64748b);
+    padding: 0.1rem 0.25rem;
+    cursor: pointer;
+    border-radius: 0.25rem;
+
+    &:hover {
+      background-color: var(--ds-color-surface-subtle, #f1f5f9);
+      color: var(--ds-color-primary, #4f46e5);
+    }
+  }
+
+  .mq-results-wrapper {
+    max-height: 52vh;
+    overflow: auto;
+    border: 1px solid var(--ds-color-border, #e2e8f0);
+    border-radius: var(--ds-radius-md, 0.5rem);
+  }
+
+  .mq-results-table {
+    font-size: 0.82rem;
+    margin-bottom: 0;
+
+    thead th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background-color: var(--ds-color-surface-subtle, #f8fafc);
+      white-space: nowrap;
+    }
+
+    td {
+      max-width: 320px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  .mq-sql-preview {
+    font-family: 'JetBrains Mono', Consolas, monospace;
+    font-size: 0.78rem;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 90px;
+    overflow: hidden;
+  }
+}
