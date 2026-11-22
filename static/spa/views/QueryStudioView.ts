@@ -102,6 +102,10 @@ export const QueryStudioView: ComponentDef = {
       const sep = current.endsWith(' ') || current.endsWith('\n') || !current ? '' : ' ';
       this.$store.commit('SET_ACTIVE_SQL', `${current}${sep}${token}`);
     },
+    onSqlInput(this: any, e: Event) {
+      const target = e.target as HTMLTextAreaElement;
+      this.$store.commit('SET_ACTIVE_SQL', target.value);
+    },
     onEditorKeydown(this: any, e: KeyboardEvent) {
       if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
         e.preventDefault();
